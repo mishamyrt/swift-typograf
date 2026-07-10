@@ -6,7 +6,7 @@ on:
 
 jobs:
   lint:
-    name: SwiftLint
+    name: Lint
     runs-on: macos-26
     steps:
       - name: Checkout
@@ -19,7 +19,7 @@ jobs:
         run: make lint
 
   test:
-    name: Swift tests
+    name: Test
     runs-on: macos-26
     steps:
       - name: Checkout
