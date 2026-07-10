@@ -9,7 +9,7 @@ fmt: ## format the code
 	@swiftformat Sources/
 
 .PHONY: publish
-publish:
+publish: ## publish a new version
 	@git add Makefile
 	@git commit -m "chore: release ${VERSION} 🔥"
 	@git tag "v${VERSION}"
