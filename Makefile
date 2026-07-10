@@ -1,0 +1,22 @@
+VERSION = 0.1.0
+
+.PHONY: lint
+lint: ## lint and fix the code
+	@swiftlint lint --quiet
+
+.PHONY: fmt
+fmt: ## format the code
+	@swiftformat Sources/
+
+.PHONY: publish
+publish:
+	@git add Makefile
+	@git commit -m "chore: release ${VERSION} 🔥"
+	@git tag "v${VERSION}"
+	@git-cliff -o CHANGELOG.md
+	@git tag -d "v${VERSION}"
+	@git add CHANGELOG.md
+	@git commit --amend --no-edit
+	@git tag -a "v${VERSION}" -m "release v${VERSION}"
+	@git push
+	@git push --tags
