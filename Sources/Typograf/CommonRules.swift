@@ -72,9 +72,10 @@ enum CommonRules {
             )
         },
 
-        Rule("common/other/repeatWord", order: 910, enabled: false) { text, _ in
-            RX.replace(
-                #"(?i)(^|[;:,.?! \u00A0\n])(\p{L}{2,})[ \u00A0]\2(?=[;:,.?! \u00A0\n]|$)"#,
+        Rule("common/other/repeatWord", order: 910, enabled: false) { text, context in
+            let characters = context.characterPattern
+            return RX.replace(
+                "(?i)(^|[;:,.?! \\u00A0\\n«‹»›„“‟”\"])([\(characters)]{2,})[ \\u00A0]\\2(?=[;:,.?! \\u00A0\\n«‹»›„“‟”\"]|$)",
                 in: text,
                 with: "$1$2"
             )
@@ -101,26 +102,31 @@ enum CommonRules {
         Rule("common/space/afterColon", order: 210) { text, _ in
             RX.replace(#"(\D):([^\"),:.?\s/\\])"#, in: text, with: "$1: $2")
         },
-        Rule("common/space/afterComma", order: 210) { text, _ in
-            RX.replace(#"(.),([^\"),:.?\s/\\»”’])"#, in: text) { match, source in
-                let left = source.substring(with: match.range(at: 1))
-                let right = source.substring(with: match.range(at: 2))
-                return left.allSatisfy(\.isNumber) && right.allSatisfy(\.isNumber)
-                    ? "\(left),\(right)" : "\(left), \(right)"
-            }
+        Rule("common/space/afterComma", order: 210) { text, context in
+            let closingQuotes = String(context.profile.closingQuotes)
+            return RX
+                .replace(
+                    "(.),([^\"),:.?\\s/\\\\\(closingQuotes)])",
+                    in: text
+                ) { match, source in
+                    let left = source.substring(with: match.range(at: 1))
+                    let right = source.substring(with: match.range(at: 2))
+                    return left.allSatisfy(\.isNumber) && right.allSatisfy(\.isNumber)
+                        ? "\(left),\(right)" : "\(left), \(right)"
+                }
         },
         Rule("common/space/afterQuestionMark", order: 210) { text, _ in
-            RX.replace(#"\?([^).…!;?\s\[\]\"'«»„“”‘’])"#, in: text, with: "? $1")
+            RX.replace(#"\?([^).…!;?\s\[\]\"'«‹»›„“‟”‘’])"#, in: text, with: "? $1")
         },
         Rule("common/space/afterExclamationMark", order: 210) { text, _ in
-            RX.replace(#"!([^).…!;?\s\[\]\"'«»„“”‘’])"#, in: text, with: "! $1")
+            RX.replace(#"!([^).…!;?\s\[\]\"'«‹»›„“‟”‘’])"#, in: text, with: "! $1")
         },
         Rule("common/space/afterSemicolon", order: 210) { text, _ in
-            RX.replace(#";([^).…!;?\s\[\]\"'«»„“”‘’])"#, in: text, with: "; $1")
+            RX.replace(#";([^).…!;?\s\[\]\"'«‹»›„“‟”‘’])"#, in: text, with: "; $1")
         },
-        Rule("common/space/beforeBracket", order: 210) { text, _ in
+        Rule("common/space/beforeBracket", order: 210) { text, context in
             RX.replace(
-                #"([\p{L}.!?,;…)])\("#,
+                "([\(context.characterPattern).!?,;…)])\\(",
                 in: text,
                 options: [.caseInsensitive],
                 with: "$1 ("
@@ -157,8 +163,14 @@ enum CommonRules {
             RX.replace(#" +\]"#, in: RX.replace(#"\[ +"#, in: text, with: "["), with: "]")
         },
 
-        Rule("common/punctuation/apostrophe", order: 410) { text, _ in
-            RX.replace(#"(?<=\p{L})'(?=\p{L})"#, in: text, with: "’")
+        Rule("common/punctuation/apostrophe", order: 410) { text, context in
+            let characters = context.characterPattern
+            return RX.replace(
+                "([\(characters)])'(?=[\(characters)])",
+                in: text,
+                options: [.caseInsensitive],
+                with: "$1’"
+            )
         },
         Rule("common/punctuation/delDoublePunctuation", order: 410) { text, _ in
             var value = RX.replace(#"(^|[^,]),,(?!,)"#, in: text, with: "$1,")
@@ -171,12 +183,12 @@ enum CommonRules {
             RX.replace(#"\.{3,}"#, in: text, with: "…")
         },
         Rule("common/punctuation/quote", order: 410) { text, context in
-            quote(text, locale: context.locale)
+            QuoteProcessor.process(text, profile: context.profile)
         },
 
-        Rule("common/nbsp/afterNumber", order: 510, enabled: false) { text, _ in
+        Rule("common/nbsp/afterNumber", order: 510, enabled: false) { text, context in
             RX.replace(
-                #"(^|\s)(\d{1,5}) (\p{L}+)"#,
+                "(^|\\s)(\\d{1,5}) ([\(context.characterPattern)]+)",
                 in: text,
                 options: [.caseInsensitive],
                 with: "$1$2 $3"
@@ -195,14 +207,16 @@ enum CommonRules {
         Rule("common/nbsp/afterShortWord", order: 513) { text, context in
             let length = context.configuration.shortWordLength
             guard length > 0 else { return text }
-            let pattern = "(?im)(^|[ \\u00A0(\\\"'«»„“”‘’])(\\p{L}{1,\(length)}) "
+            let pattern = "(?im)(^|[ \\u00A0(\\\"'«‹»›„“‟”‘’])([\(context.characterPattern)]{1,\(length)}) "
             let once = RX.replace(pattern, in: text, with: "$1$2 ")
             return RX.replace(pattern, in: once, with: "$1$2 ")
         },
         Rule("common/nbsp/afterShortWordByList", order: 514) { text, context in
-            let words = context
-                .locale == .russian ? "а|в|во|и|к|ко|на|не|о|об|по|с|со|у" : "a|an|and|at|by|in|of|on|or|the|to"
-            let pattern = "(?im)(^|[ \\u00A0(\\\"'«»„“”‘’])((?:\(words))) "
+            let words = context.profile.shortWords
+            guard !words.isEmpty else { return text }
+            let alternatives = words.map(NSRegularExpression.escapedPattern)
+                .joined(separator: "|")
+            let pattern = "(?im)(^|[ \\u00A0(\\\"'«‹»›„“‟”‘’])((?:\(alternatives))) "
             let once = RX.replace(
                 pattern,
                 in: text,
@@ -220,9 +234,12 @@ enum CommonRules {
             "common/nbsp/beforeShortLastNumber",
             order: 515,
             finalOnly: true
-        ) { text, _ in
-            RX.replace(
-                #"(\p{L}) (?=\d{1,2}[-+−%'\"»”’]?([.!?…]( [\p{Lu}]|$)|$))"#,
+        ) { text, context in
+            let characters = context.characterPattern
+            let uppercase = characters.uppercased()
+            let closingQuotes = String(context.profile.closingQuotes)
+            return RX.replace(
+                "([\(characters)\(uppercase)]) (?=\\d{1,2}[-+−%'\"\(closingQuotes)]?([.!?…]( [\(uppercase)]|$)|$))",
                 in: text,
                 options: [.anchorsMatchLines],
                 with: "$1 "
@@ -231,8 +248,10 @@ enum CommonRules {
         Rule("common/nbsp/beforeShortLastWord", order: 516) { text, context in
             let length = context.configuration.lastWordLength
             guard length > 0 else { return text }
+            let characters = context.characterPattern
+            let uppercase = characters.uppercased()
             return RX.replace(
-                "([\\p{L}\\d]) ([\\p{L}]{1,\(length)}[.!?…])( [\\p{Lu}]|$)",
+                "([\(characters)\\d]) ([\(characters)\(uppercase)]{1,\(length)}[.!?…])( [\(uppercase)]|$)",
                 in: text,
                 with: "$1 $2$3"
             )
@@ -255,39 +274,4 @@ enum CommonRules {
             text.replacingOccurrences(of: " ", with: " ")
         },
     ]
-
-    private static func quote(_ source: String, locale: TypografLocale) -> String {
-        let outer: (String, String) = locale == .englishUS ? ("“", "”") : locale ==
-            .englishGB ? (
-                "‘",
-                "’"
-            ) : ("«", "»")
-        let inner: (String, String) = locale == .englishUS ? ("‘", "’") : locale ==
-            .englishGB ? (
-                "“",
-                "”"
-            ) : ("„", "“")
-        var result = ""
-        var depth = 0
-        let characters = Array(source)
-        for index in characters.indices {
-            guard characters[index] == "\""
-            else { result.append(characters[index]); continue }
-            let previous = index > 0 ? characters[index - 1] : nil
-            let next = index + 1 < characters.count ? characters[index + 1] : nil
-            let openingBoundary = previous == nil || previous!.isWhitespace || "([{—–-«„“‘"
-                .contains(previous!)
-            let hasContent = next != nil && !next!.isWhitespace
-            if openingBoundary, hasContent {
-                result += depth == 0 ? outer.0 : inner.0
-                depth += 1
-            } else if depth > 0 {
-                depth -= 1
-                result += depth == 0 ? outer.1 : inner.1
-            } else {
-                result.append(characters[index])
-            }
-        }
-        return result
-    }
 }

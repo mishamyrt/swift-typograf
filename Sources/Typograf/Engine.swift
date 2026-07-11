@@ -5,6 +5,14 @@ struct RuleContext {
     var locale: TypografLocale {
         configuration.locale
     }
+
+    var profile: LocaleProfile {
+        LocaleProfile[locale]
+    }
+
+    var characterPattern: String {
+        configuration.locales.map { LocaleProfile[$0].characterPattern }.joined()
+    }
 }
 
 enum RulePhase: Int {

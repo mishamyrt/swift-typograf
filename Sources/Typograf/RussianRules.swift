@@ -535,7 +535,8 @@ enum RussianRules {
             else { return source.substring(with: match.range) }
             let blocks = digits.replacingOccurrences(of: "+", with: "").reversed()
                 .enumerated().reduce(into: [String]()) { result, item in
-                    if item.offset.isMultiple(of: 2) { result.append(String(item.element)) }
+                    if item.offset
+                        .isMultiple(of: 2) { result.append(String(item.element)) }
                     else { result[result.count - 1].append(item.element) }
                 }.map { String($0.reversed()) }.reversed().joined(separator: "-")
             return source.substring(with: match.range(at: 1)) + source

@@ -36,7 +36,8 @@ import Testing
     var configuration = TypografConfiguration(
         enabledRules: ["common/number/digitGrouping", "common/space/insertFinalNewline"]
     )
-    #expect(Typograf(configuration: configuration).process("Цена 123456 рублей") == "Цена 123 456 рублей\n")
+    #expect(Typograf(configuration: configuration)
+        .process("Цена 123456 рублей") == "Цена 123 456 рублей\n")
 
     configuration.enabledRules = ["common/nbsp/replaceNbsp"]
     #expect(Typograf(configuration: configuration).process("В доме") == "В доме")
@@ -51,7 +52,7 @@ import Testing
 }
 
 @Test func allRuleExpressionsCompile() {
-    for locale in [TypografLocale.russian, .englishUS, .englishGB] {
+    for locale in TypografLocale.allCases {
         let context = RuleContext(configuration: TypografConfiguration(locale: locale))
         for rule in BuiltinRules.all {
             _ = rule.transform("", context)
@@ -60,7 +61,7 @@ import Testing
 }
 
 @Test func restoresManyProtectedValues() {
-    let links = (0..<100).map { "https://example.com/path-\($0)?a=b,c" }
+    let links = (0 ..< 100).map { "https://example.com/path-\($0)?a=b,c" }
     let source = links.joined(separator: " ")
     #expect(Typograf().process(source) == source)
 }
