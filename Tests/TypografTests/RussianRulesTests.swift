@@ -30,3 +30,22 @@ private func applyRussianRule(_ id: RuleID, to text: String, mode: ProcessingMod
     #expect(applyRussianRule("ru/other/accent", to: "молокО!") == "молокО!")
     #expect(applyRussianRule("ru/punctuation/exclamation", to: "Да!!", mode: .editing) == "Да!!")
 }
+
+@Test func russianPhoneNumbersMatchReferenceGrouping() {
+    #expect(applyRussianRule(
+        "ru/other/phone-number",
+        to: "Телефон: +7 (999) 123-45-67"
+    ) == "Телефон: +7 999 123-45-67")
+    #expect(applyRussianRule(
+        "ru/other/phone-number",
+        to: "моб. 8 999 123 45 67"
+    ) == "моб. 8 999 123-45-67")
+    #expect(applyRussianRule(
+        "ru/other/phone-number",
+        to: "тел. +7 (812) 123-45-67"
+    ) == "тел. +7 (812) 123-45-67")
+    #expect(applyRussianRule(
+        "ru/other/phone-number",
+        to: "Звоните +7 (495) 123-45-67, офис"
+    ) == "Звоните +7 495 123-45-67, офис")
+}

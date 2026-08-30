@@ -7,6 +7,26 @@ enum RussianRules {
     private static let monthsGen = "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
     private static let monthsPre = "январе|феврале|марте|апреле|мае|июне|июле|августе|сентябре|октябре|ноябре|декабре"
     private static let weekdays = "понедельник|вторник|среда|четверг|пятница|суббота|воскресенье"
+    private static let phoneCityCodes: Set<Int> = {
+        let individual = [
+            4162, 416_332, 8512, 851_111, 4722, 4725, 391_379, 8442, 4732,
+            4152, 4_154_451, 4_154_459, 4_154_455, 41_544_513, 8142, 8332, 8612,
+            8622, 3525, 812, 8342, 8152, 3812, 4862, 3422, 342_633, 8112,
+            9142, 8452, 3432, 3434, 3435, 4812, 8432, 8439, 3822,
+            4872, 3412, 3511, 3512, 3022, 4112, 4852, 4855, 3852, 3854,
+            8182, 818, 90, 3472, 4741, 4764, 4832, 4922, 8172, 8202, 8722,
+            4932, 493, 3952, 3951, 3953, 411_533, 4842, 3842, 3843, 8212,
+            4942, 391, 4712, 4742, 8362, 495, 499, 4966, 4964, 4967, 498,
+            8312, 8313, 3832, 383_612, 3532, 8412, 4232, 423_370, 423_630, 8632,
+            8642, 8482, 4242, 8672, 8652, 4752, 4822, 482_502, 4_826_300, 3452,
+            8422, 4212, 3466, 3462, 8712, 8352, 800, 958, 999,
+        ]
+        let ranges = [
+            39131 ... 39179, 39190 ... 39199, 901 ... 934, 936 ... 939,
+            950 ... 953, 960 ... 969, 977 ... 989, 991 ... 997,
+        ]
+        return Set(individual).union(ranges.flatMap(Array.init))
+    }()
 
     static let all: [Rule] = [
         Rule("ru/symbols/NN", order: 110, locales: ru) { text, _ in
@@ -525,24 +545,104 @@ enum RussianRules {
     }
 
     private static func formatPhones(_ text: String) -> String {
-        RX.replace(
-            #"(?i)(^|[^а-яё])([☎☏✆📠📞📱]|т\.|тел\.|ф\.|моб\.|факс|сотовый|мобильный|телефон)(:?\s*?)([+\d(][\d \u00A0\-()]{3,}\d)"#,
-            in: text
+        var value = RX.replace(
+            #"(^|,| )(\+7[\d\(\) \u00A0-]{10,18})(?=,|;|$)"#,
+            in: text,
+            options: [.anchorsMatchLines]
         ) { match, source in
-            let raw = source.substring(with: match.range(at: 4)); let digits = raw
-                .filter { $0.isNumber || $0 == "+" }
-            guard digits.filter(\.isNumber).count >= 5
+            let number = clearPhone(source.substring(with: match.range(at: 2)))
+            guard number.count == 12 else { return source.substring(with: match.range) }
+            return source.substring(with: match.range(at: 1)) + formatPhone(number)
+        }
+        value = RX.replace(
+            #"(?i)(^|[^а-яё])([☎☏✆📠📞📱]|т\.|тел\.|ф\.|моб\.|факс|сотовый|мобильный|телефон)(:?\s*?)([+\d(][\d \u00A0\-()]{3,}\d)"#,
+            in: value
+        ) { match, source in
+            let number = clearPhone(source.substring(with: match.range(at: 4)))
+            guard number.filter(\.isNumber).count >= 5
             else { return source.substring(with: match.range) }
-            let blocks = digits.replacingOccurrences(of: "+", with: "").reversed()
-                .enumerated().reduce(into: [String]()) { result, item in
-                    if item.offset
-                        .isMultiple(of: 2) { result.append(String(item.element)) }
-                    else { result[result.count - 1].append(item.element) }
-                }.map { String($0.reversed()) }.reversed().joined(separator: "-")
             return source.substring(with: match.range(at: 1)) + source
                 .substring(with: match.range(at: 2)) + source
-                .substring(with: match.range(at: 3)) + (digits.first == "+" ? "+" : "") +
-                blocks
+                .substring(with: match.range(at: 3)) + formatPhone(number)
         }
+        return value
+    }
+
+    private static func clearPhone(_ text: String) -> String {
+        String(text.filter { $0 == "+" || $0.isNumber })
+    }
+
+    private static func formatPhone(_ source: String) -> String {
+        var number = source
+        guard number.count >= 8 else { return phoneBlocks(number) }
+
+        var hasPlusWithCode = false
+        var hasEight = false
+        if number.count > 10 {
+            if number.first == "+" {
+                guard number.dropFirst().first == "7" else { return number }
+                hasPlusWithCode = true
+                number = String(number.dropFirst(2))
+            } else if number.first == "8" {
+                hasEight = true
+                number = String(number.dropFirst())
+            }
+        }
+
+        var cityCode = ""
+        for length in stride(from: 8, through: 2, by: -1) {
+            let prefix = String(number.prefix(length))
+            if let value = Int(prefix), phoneCityCodes.contains(value) {
+                cityCode = prefix
+                number = String(number.dropFirst(prefix.count))
+                break
+            }
+        }
+        if cityCode.isEmpty {
+            cityCode = String(number.prefix(5))
+            number = String(number.dropFirst(cityCode.count))
+        }
+
+        let country = hasPlusWithCode ? "+7 " : ""
+        let eight = hasEight ? "8 " : ""
+        return country + eight + preparePhoneCode(cityCode) + " " + phoneBlocks(number)
+    }
+
+    private static func preparePhoneCode(_ code: String) -> String {
+        let chunks: [String]
+        switch code.count {
+        case 4:
+            chunks = [String(code.prefix(2)), String(code.dropFirst(2).prefix(2))]
+        case 5:
+            chunks = [String(code.prefix(3)), String(code.dropFirst(3).prefix(3))]
+        case 6:
+            chunks = stride(from: 0, to: 6, by: 2).map { offset in
+                String(code.dropFirst(offset).prefix(2))
+            }
+        default:
+            chunks = [code]
+        }
+        let formatted = chunks.joined(separator: "-")
+        let numericCode = Int(code) ?? 0
+        let withoutBrackets = (numericCode > 900 && numericCode <= 999) ||
+            [495, 499, 800].contains(numericCode)
+        return withoutBrackets ? formatted : "(\(formatted))"
+    }
+
+    private static func phoneBlocks(_ source: String) -> String {
+        var number = source
+        var prefix = ""
+        if number.count % 2 == 1 {
+            prefix = String(number.removeFirst())
+            if source.count <= 5 {
+                prefix += "-"
+            }
+        }
+        var blocks: [String] = []
+        while !number.isEmpty {
+            blocks.append(String(number.prefix(2)))
+            number = String(number.dropFirst(2))
+        }
+        return prefix + blocks.joined(separator: "-")
     }
 }

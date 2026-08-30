@@ -179,8 +179,15 @@ enum CommonRules {
             value = RX.replace(#"(^|[^;]);;(?!;)"#, in: value, with: "$1;")
             return RX.replace(#"(^|[^?])\?\?(?!\?)"#, in: value, with: "$1?")
         },
-        Rule("common/punctuation/hellip", order: 410) { text, _ in
-            RX.replace(#"\.{3,}"#, in: text, with: "…")
+        Rule("common/punctuation/hellip", order: 410) { text, context in
+            if context.locale == .russian {
+                return RX.replace(#"(^|[^.])\.{3,4}(?=[^.]|$)"#, in: text, with: "$1…")
+            }
+            return RX.replace(
+                #"(^|[^.])\.{3}(\.?)(?=[^.]|$)"#,
+                in: text,
+                with: "$1…$2"
+            )
         },
         Rule("common/punctuation/quote", order: 410) { text, context in
             QuoteProcessor.process(text, profile: context.profile)
@@ -239,7 +246,7 @@ enum CommonRules {
             let uppercase = characters.uppercased()
             let closingQuotes = String(context.profile.closingQuotes)
             return RX.replace(
-                "([\(characters)\(uppercase)]) (?=\\d{1,2}[-+−%'\"\(closingQuotes)]?([.!?…]( [\(uppercase)]|$)|$))",
+                "([\(characters)\(uppercase)]) (?=\\d{1,2}[-+−%'\"\(closingQuotes))]?([.!?…]( [\(uppercase)]|$)|$))",
                 in: text,
                 options: [.anchorsMatchLines],
                 with: "$1 "

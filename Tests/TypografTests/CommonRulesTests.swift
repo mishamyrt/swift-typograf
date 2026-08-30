@@ -35,6 +35,7 @@ private func applyCommonRule(_ id: RuleID, to text: String,
     var configuration = TypografConfiguration(locale: .russian, shortWordLength: 1, lastWordLength: 2)
     #expect(applyCommonRule("common/nbsp/afterShortWord", to: "Я и ты", configuration: configuration) == "Я и ты")
     #expect(applyCommonRule("common/nbsp/afterSectionMark", to: "§ 12", configuration: configuration) == "§ 12")
+    #expect(applyCommonRule("common/nbsp/beforeShortLastNumber", to: "слово 12)", configuration: configuration) == "слово 12)")
     configuration.locale = .englishUS
     #expect(applyCommonRule("common/nbsp/afterSectionMark", to: "§12", configuration: configuration) == "§ 12")
 }
@@ -61,6 +62,8 @@ private func applyCommonRule(_ id: RuleID, to text: String,
 
 @Test func commonPunctuation() {
     #expect(applyCommonRule("common/punctuation/delDoublePunctuation", to: "Wait?? Really,, yes...") == "Wait? Really, yes...")
+    #expect(applyCommonRule("common/punctuation/hellip", to: "Wait... Wait.... Wait.....", configuration: .englishUS) == "Wait… Wait…. Wait.....")
+    #expect(applyCommonRule("common/punctuation/hellip", to: "Ждём... Ждём.... Ждём.....", configuration: .russian) == "Ждём… Ждём… Ждём.....")
     #expect(applyCommonRule("common/punctuation/quote", to: "\"Outer \"inner\"\"", configuration: .englishUS) == "“Outer ‘inner’”")
     #expect(applyCommonRule("common/punctuation/quote", to: "\"2026\"", configuration: .russian) == "«2026»")
 }
