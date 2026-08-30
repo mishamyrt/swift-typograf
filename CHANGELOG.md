@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0](https://github.com/mishamyrt/typograf/compare/v0.2.0..v0.3.0) - 2026-08-30
+
+### 🐛 Bug Fixes
+
+- Correctly handle ’
+- Correctly format punctuation and phone numbers
+
 ## [0.2.0](https://github.com/mishamyrt/typograf/compare/v0.1.0..v0.2.0) - 2026-07-18
 
 ### 🚀 Features
