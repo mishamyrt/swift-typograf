@@ -39,6 +39,26 @@ private func applyCommonRule(_ id: RuleID, to text: String,
     #expect(applyCommonRule("common/nbsp/afterSectionMark", to: "§12", configuration: configuration) == "§ 12")
 }
 
+@Test func commonNbspDoesNotSplitWordsAtApostrophes() {
+    let english = Typograf(configuration: .englishUS)
+    let italian = Typograf(configuration: .init(locale: .italian))
+    let source = """
+    If you want to mark a piece of code as less than ideal, `TODO` isn’t always the right choice. There are several other keywords that may better describe what’s going on.
+
+    - `NOTE` — Provides additional context for code that works as intended.
+    """
+    let reference = """
+    If you want to mark a piece of code as less than ideal, `TODO` isn’t always the right choice. There are several other keywords that may better describe what’s going on.
+
+    - `NOTE` — Provides additional context for code that works as intended.
+    """
+
+    #expect(english.process("isn’t always") == "isn’t always")
+    #expect(english.process("what’s going on.") == "what’s going on.")
+    #expect(english.process(source) == reference)
+    #expect(italian.process("L'ho detto") == "L’ho detto")
+}
+
 @Test func commonPunctuation() {
     #expect(applyCommonRule("common/punctuation/delDoublePunctuation", to: "Wait?? Really,, yes...") == "Wait? Really, yes...")
     #expect(applyCommonRule("common/punctuation/quote", to: "\"Outer \"inner\"\"", configuration: .englishUS) == "“Outer ‘inner’”")

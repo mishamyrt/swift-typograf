@@ -207,7 +207,7 @@ enum CommonRules {
         Rule("common/nbsp/afterShortWord", order: 513) { text, context in
             let length = context.configuration.shortWordLength
             guard length > 0 else { return text }
-            let pattern = "(?im)(^|[ \\u00A0(\\\"'«‹»›„“‟”‘’])([\(context.characterPattern)]{1,\(length)}) "
+            let pattern = "(?im)(^|[ \\u00A0(\\\"«‹»›„“‟”])([\(context.characterPattern)]{1,\(length)}) "
             let once = RX.replace(pattern, in: text, with: "$1$2 ")
             return RX.replace(pattern, in: once, with: "$1$2 ")
         },
@@ -216,7 +216,7 @@ enum CommonRules {
             guard !words.isEmpty else { return text }
             let alternatives = words.map(NSRegularExpression.escapedPattern)
                 .joined(separator: "|")
-            let pattern = "(?im)(^|[ \\u00A0(\\\"'«‹»›„“‟”‘’])((?:\(alternatives))) "
+            let pattern = "(?im)(^|[ \\u00A0(\\\"«‹»›„“‟”])((?:\(alternatives))) "
             let once = RX.replace(
                 pattern,
                 in: text,
