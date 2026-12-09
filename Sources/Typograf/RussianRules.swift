@@ -198,11 +198,17 @@ enum RussianRules {
             }
         },
 
-        punctuationRule(
-            "ru/punctuation/ano",
-            #"([^«„\[(!?,:;\-‒–—\s])(\s+)(а|но)(?= |\u00A0|\n)"#,
-            "$1,$2$3"
-        ),
+        Rule("ru/punctuation/ano", order: 410, locales: ru) { text, _ in
+            let pattern = #"(?:\b[Нн][Уу]\s+а|([^«„\[(!?,:;\-‒–—\s])(\s+(?:а|но)))(?= |\u00A0|\n)"#
+            return RX.replace(pattern, in: text) { match, source in
+                let before = match.range(at: 1)
+                guard before.location != NSNotFound else {
+                    return source.substring(with: match.range)
+                }
+                return source.substring(with: before) + "," + source
+                    .substring(with: match.range(at: 2))
+            }
+        },
         Rule(
             "ru/punctuation/exclamation",
             order: 410,

@@ -51,6 +51,12 @@ func processesOnlyValidCalendarDates(input: String, expected: String) {
     #expect(typograf.process(expected) == expected)
 }
 
+@Test func preservesNuAWithoutSkippingConjunctionsAfterOtherWords() {
+    #expect(Typograf().process("Ну а что было дальше?") == "Ну а что было дальше?")
+    #expect(applyRussianRule("ru/punctuation/ano", to: "Ну а что? Ну, а что?") == "Ну а что? Ну, а что?")
+    #expect(applyRussianRule("ru/punctuation/ano", to: "К окну а он остался.") == "К окну, а он остался.")
+}
+
 @Test func russianPhoneNumbersMatchReferenceGrouping() {
     #expect(applyRussianRule(
         "ru/other/phone-number",
