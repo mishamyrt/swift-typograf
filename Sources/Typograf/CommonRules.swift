@@ -46,9 +46,9 @@ enum CommonRules {
             }
         },
         Rule("common/number/fraction", order: 150) { text, _ in
-            text.replacingOccurrences(of: "1/2", with: "½")
-                .replacingOccurrences(of: "1/4", with: "¼")
-                .replacingOccurrences(of: "3/4", with: "¾")
+            var value = RX.replace(#"(?<!\d)1/2(?!\d)"#, in: text, with: "½")
+            value = RX.replace(#"(?<!\d)1/4(?!\d)"#, in: value, with: "¼")
+            return RX.replace(#"(?<!\d)3/4(?!\d)"#, in: value, with: "¾")
         },
         Rule("common/number/mathSigns", order: 150) { text, _ in
             var value = text

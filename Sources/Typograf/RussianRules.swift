@@ -413,17 +413,42 @@ enum RussianRules {
         },
 
         Rule("ru/date/fromISO", order: 810, locales: ru) { text, _ in
-            var value = RX.replace(
-                #"(^|\D)(\d{4})(-|\.|/)(\d{2})(-|\.|/)(\d{2})(\D|$)"#,
-                in: text,
-                with: "$1$6.$4.$2$7"
-            )
-            value = RX.replace(
-                #"(^|\D)(\d{2})(-|/)(\d{2})(-|/)(\d{4})(\D|$)"#,
-                in: value,
-                with: "$1$4.$2.$6$7"
-            )
-            return value
+            // Consume dotted dates whole to avoid matching their year in a range.
+            let dotted = #"[0-9]{2}\.[0-9]{2}\.[0-9]{4}"#
+            let iso = #"([0-9]{4})[-./]([0-9]{2})[-./]([0-9]{2})"#
+            let us = #"([0-9]{2})[-/]([0-9]{2})[-/]([0-9]{4})"#
+            let pattern = #"(?<!\d)(?:\#(dotted)|\#(iso)|\#(us))(?!\d)"#
+            return RX.replace(pattern, in: text) { match, source in
+                let original = source.substring(with: match.range)
+                let yearFirst = match.range(at: 1).location != NSNotFound
+                guard yearFirst || match.range(at: 4).location != NSNotFound
+                else { return original }
+                let year = source.substring(with: match.range(at: yearFirst ? 1 : 6))
+                let month = source.substring(with: match.range(at: yearFirst ? 2 : 4))
+                let day = source.substring(with: match.range(at: yearFirst ? 3 : 5))
+                guard let yearNumber = Int(year), let monthNumber = Int(month),
+                      let dayNumber = Int(day),
+                      (1 ... 12).contains(monthNumber),
+                      dayNumber > 0 else { return original }
+                let leapYear = yearNumber.isMultiple(of: 4)
+                    && (!yearNumber.isMultiple(of: 100) || yearNumber.isMultiple(of: 400))
+                let monthLengths = [
+                    31,
+                    leapYear ? 29 : 28,
+                    31,
+                    30,
+                    31,
+                    30,
+                    31,
+                    31,
+                    30,
+                    31,
+                    30,
+                    31,
+                ]
+                return dayNumber <= monthLengths[monthNumber - 1] ?
+                    "\(day).\(month).\(year)" : original
+            }
         },
         Rule("ru/date/weekday", order: 810, locales: ru) { text, _ in
             RX.replace(

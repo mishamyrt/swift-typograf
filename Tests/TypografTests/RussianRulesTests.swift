@@ -31,6 +31,26 @@ private func applyRussianRule(_ id: RuleID, to text: String, mode: ProcessingMod
     #expect(applyRussianRule("ru/punctuation/exclamation", to: "Да!!", mode: .editing) == "Да!!")
 }
 
+@Test(arguments: [
+    ("23.02.2005-24.05.2025", "23.02.2005-24.05.2025"),
+    ("23.02.2005-2025-05-24", "23.02.2005-24.05.2025"),
+    ("2005-02-23-2025-05-24", "23.02.2005-24.05.2025"),
+    ("02/23/2005-05/24/2025", "23.02.2005-24.05.2025"),
+    ("11/22/2010", "22.11.2010"),
+    ("2025-02-29", "2025-02-29"),
+    ("04/31/2025", "04/31/2025"),
+    ("02/29/1900", "02/29/1900"),
+    ("02/29/2000", "29.02.2000"),
+    ("0000-02-29", "29.02.0000"),
+    ("2024-02-29", "29.02.2024"),
+    ("12010-02-01 и 11/22/20100", "12010-02-01 и 11/22/20100"),
+])
+func processesOnlyValidCalendarDates(input: String, expected: String) {
+    let typograf = Typograf()
+    #expect(typograf.process(input) == expected)
+    #expect(typograf.process(expected) == expected)
+}
+
 @Test func russianPhoneNumbersMatchReferenceGrouping() {
     #expect(applyRussianRule(
         "ru/other/phone-number",
