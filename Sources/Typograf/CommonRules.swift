@@ -24,8 +24,9 @@ enum CommonRules {
         },
 
         Rule("common/number/digitGrouping", order: 460, enabled: false) { text, _ in
-            RX.replace(#"\d{5,}(?:[.,]\d+)?"#, in: text) { match, source in
+            RX.replace(#"#[0-9a-fA-F]+|\d{5,}(?:[.,]\d+)?"#, in: text) { match, source in
                 let value = source.substring(with: match.range)
+                guard !value.hasPrefix("#") else { return value }
                 let separator = value.firstIndex { $0 == "." || $0 == "," }
                 let integer = separator.map { String(value[..<$0]) } ?? value
                 let fraction = separator.map { String(value[$0...]) } ?? ""

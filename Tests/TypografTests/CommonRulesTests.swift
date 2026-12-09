@@ -1,6 +1,14 @@
 import Testing
 @testable import Typograf
 
+@Test func digitGroupingPreservesHexColorsAlongsideNumbers() {
+    let configuration = TypografConfiguration(enabledRules: ["common/number/digitGrouping"])
+    let typography = Typograf(configuration: configuration)
+    let expected = "#000000 #12345678 #a12345 #12ab3456 123 456"
+    #expect(typography.process("#000000 #12345678 #a12345 #12ab3456 123456") == expected)
+    #expect(typography.process(expected) == expected)
+}
+
 private func applyCommonRule(_ id: RuleID, to text: String,
                              configuration: TypografConfiguration = .russian) -> String {
     let rule = CommonRules.all.first { $0.id == id }!
