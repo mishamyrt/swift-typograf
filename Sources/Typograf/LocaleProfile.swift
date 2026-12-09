@@ -53,23 +53,26 @@ struct LocaleProfile {
         ),
         .bulgarian: .init(
             characterPattern: "абвгдежзийклмнопрстуфхцчшщъьюя",
-            quotes: .init(left: "„’", right: "“’")
+            quotes: .init(left: "„’", right: "“’"),
+            shortWords: "а|в|и|о|с|у"
         ),
         .catalan: .init(
-            characterPattern: "abcdefghijlmnopqrstuvxyzàçèéíïòóúü",
+            characterPattern: "a-zàçèéíïòóúü",
             quotes: .init(left: "«“", right: "»”")
         ),
         .czech: .init(
             characterPattern: "a-záéíóúýčďěňřšťůž",
-            quotes: .init(left: "„‚", right: "“‘")
+            quotes: .init(left: "„‚", right: "“‘"),
+            shortWords: "k|s|v|z"
         ),
         .danish: .init(
             characterPattern: "a-zåæø",
             quotes: .init(left: "»›", right: "«‹")
         ),
         .german: .init(
-            characterPattern: "a-zßäöü",
-            quotes: .init(left: "„‚", right: "“‘")
+            characterPattern: "a-zßẞäöü",
+            quotes: .init(left: "„‚", right: "“‘"),
+            shortWords: "ab|aber|als|am|an|ans|auf|aufs|aus|bei|beim|bis|da|das|dass|dem|den|denn|der|des|die|doch|ein|eine|für|fürs|im|in|ins|mit|nach|ob|oder|ohne|seit|so|über|um|ums|und|vom|von|vor|weil|wenn|wie|zu|zum|zur"
         ),
         .greek: .init(
             characterPattern: "ΐάέήίΰαβγδεζηθικλμνξοπρςστυφχψωϊϋόύώϲάέήίόύώ",
@@ -94,16 +97,17 @@ struct LocaleProfile {
             quotes: .init(left: "«“", right: "»”")
         ),
         .estonian: .init(
-            characterPattern: "abdefghijklmnoprstuvzäõöüšž",
+            characterPattern: "a-zäõöüšž",
             quotes: .init(left: "„«", right: "“»")
         ),
         .finnish: .init(
-            characterPattern: "abcdefghijklmnopqrstuvyöäå",
+            characterPattern: "a-zšžåäö",
             quotes: .init(left: "”’", right: "”’")
         ),
         .french: .init(
-            characterPattern: "a-zàâçèéêëîïôûüœæ",
-            quotes: .init(left: "«‹", right: "»›", usesSpacing: true)
+            characterPattern: "a-zàâçèéêëîïôùûüÿœæ",
+            quotes: .init(left: "«‹", right: "»›", usesSpacing: true),
+            shortWords: "à|au|aux|avec|car|chez|dans|de|des|donc|du|en|et|hors|la|le|les|mais|ni|or|ou|par|pas|pour|que|sans|si|sous|sur|un|une|vers"
         ),
         .irish: .init(
             characterPattern: "abcdefghilmnoprstuvwxyzáéíóú",
@@ -111,7 +115,8 @@ struct LocaleProfile {
         ),
         .hungarian: .init(
             characterPattern: "a-záäéíóöúüőű",
-            quotes: .init(left: "„»", right: "”«")
+            quotes: .init(left: "„»", right: "”«"),
+            shortWords: "a|az"
         ),
         .italian: .init(
             characterPattern: "a-zàéèìòù",
@@ -119,23 +124,24 @@ struct LocaleProfile {
             shortWords: "a|da|di|in|la|il|lo|e|o|se|su|che|come|ma|è|ho|ha|sa"
         ),
         .latvian: .init(
-            characterPattern: "abcdefghijklmnopqrstuvxzæœ",
+            characterPattern: "a-zāčēģīķļņšūž",
             quotes: .init(left: "«„", right: "»“")
         ),
         .dutch: .init(
-            characterPattern: "a-zäçèéêëîïñöûü",
+            characterPattern: "a-záäçèéêëíîïñóöúûü",
             quotes: .init(left: "‘“", right: "’”")
         ),
         .norwegian: .init(
-            characterPattern: "a-zåæèéêòóôø",
+            characterPattern: "a-zàåæèéêòóôø",
             quotes: .init(left: "«’", right: "»’")
         ),
         .polish: .init(
             characterPattern: "abcdefghijklmnoprstuvwxyzóąćęłńśźż",
-            quotes: .init(left: "„«", right: "”»")
+            quotes: .init(left: "„«", right: "”»"),
+            shortWords: "a|i|o|u|w|z"
         ),
         .romanian: .init(
-            characterPattern: "abcdefghijklmnoprstuvxzîășț",
+            characterPattern: "a-zăâîșț",
             quotes: .init(left: "„«", right: "”»")
         ),
         .russian: .init(
@@ -144,8 +150,9 @@ struct LocaleProfile {
             shortWords: "а|без|в|во|если|да|до|для|за|и|или|из|к|ко|как|ли|на|но|не|ни|о|об|обо|от|по|про|при|под|с|со|то|у"
         ),
         .slovak: .init(
-            characterPattern: "abcdefghijklmnoprstuvwxyzáäéíóôúýčďľňŕšťž",
-            quotes: .init(left: "„‚", right: "“‘")
+            characterPattern: "a-záäéíóôúýčďĺľňŕšťž",
+            quotes: .init(left: "„‚", right: "“‘"),
+            shortWords: "k|o|s|u|v|z"
         ),
         .slovenian: .init(
             characterPattern: "a-zčšž",
@@ -156,16 +163,17 @@ struct LocaleProfile {
             quotes: .init(left: "„’", right: "”’")
         ),
         .swedish: .init(
-            characterPattern: "a-zäåéö",
+            characterPattern: "a-zàäåéö",
             quotes: .init(left: "”’", right: "”’")
         ),
         .turkish: .init(
-            characterPattern: "abcdefghijklmnoprstuvyzâçîöûüğış",
+            characterPattern: "abcdefghijklmnoprstuvyzâçîöûüİğış",
             quotes: .init(left: "“‘", right: "”’")
         ),
         .ukrainian: .init(
             characterPattern: "абвгдежзийклмнопрстуфхцчшщьюяєіїґ",
-            quotes: .init(left: "«„", right: "»“")
+            quotes: .init(left: "«„", right: "»“"),
+            shortWords: "а|в|до|з|за|зі|зо|і|із|й|на|не|ні|о|об|од|по|та|у"
         ),
     ]
 

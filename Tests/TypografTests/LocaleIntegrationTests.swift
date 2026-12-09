@@ -97,3 +97,23 @@ import Testing
     #expect(Typograf(configuration: .init(locale: .german))
         .process("Wort - Wort") == "Wort - Wort")
 }
+
+@Test(arguments: [
+    (TypografLocale.bulgarian, "Хляб и сирене", "Хляб и сирене"),
+    (.czech, "Jsme v Praze", "Jsme v Praze"),
+    (.german, "Ich fahre mit dem Zug", "Ich fahre mit dem Zug"),
+    (.french, "Je vais au marché avec ma sœur.", "Je vais au marché avec ma sœur."),
+    (.hungarian, "A kenyér és az alma", "A kenyér és az alma"),
+    (.polish, "Chleb i ser", "Chleb i ser"),
+    (.slovak, "Idem v meste", "Idem v meste"),
+    (.ukrainian, "Не натискайте", "Не натискайте"),
+])
+func shortWordListsUseThePrimaryLocale(locale: TypografLocale, input: String, expected: String) {
+    let configuration = TypografConfiguration(locale: locale, shortWordLength: 0, lastWordLength: 0)
+    #expect(Typograf(configuration: configuration).process(input) == expected)
+}
+
+@Test func localeCharacterSetsAffectCommonRules() {
+    #expect(Typograf(configuration: .init(locale: .latvian)).process("mā'ja") == "mā’ja")
+    #expect(Typograf(configuration: .init(locale: .french)).process("où'là") == "où’là")
+}

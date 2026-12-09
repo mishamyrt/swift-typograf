@@ -120,9 +120,17 @@ private let supportedLocales: [TypografLocale] = [
         "у",
     ])
     #expect(supportedLocales.filter { !LocaleProfile[$0].shortWords.isEmpty } == [
+        .bulgarian,
+        .czech,
+        .german,
         .englishGB,
         .englishUS,
+        .french,
+        .hungarian,
         .italian,
+        .polish,
         .russian,
+        .slovak,
+        .ukrainian,
     ])
 }
