@@ -4,17 +4,20 @@ enum QuoteProcessor {
     private enum Role {
         case opening
         case closing
+        case inch
     }
 
-    private static let beforeOpening = Set(" \n\t\u{00A0}[(")
-    private static let afterClosing = Set(" \n\t\u{00A0}!?.:;#*,…)\\]")
+    private static let beforeOpening = Set(" \n\t\u{00A0}\u{202F}[(")
+    private static let afterClosing = Set(" \n\t\u{00A0}\u{202F}!?.:;#*,…)\\]")
     private static let removableSpaces: Set<Character> = [" ", "\u{202F}", "\u{00A0}"]
 
     static func process(_ source: String, profile: LocaleProfile) -> String {
         guard !profile.openingQuotes.isEmpty, !profile.closingQuotes.isEmpty else {
             return source
         }
-        guard source.contains(where: LocaleProfile.quoteCandidates.contains) else {
+        let candidates = LocaleProfile.quoteCandidates.union(profile.openingQuotes)
+            .union(profile.closingQuotes)
+        guard source.contains(where: candidates.contains) else {
             return source
         }
 
@@ -28,14 +31,14 @@ enum QuoteProcessor {
         var closingCount = 0
         var index = 0
         while index < characters.count {
-            guard LocaleProfile.quoteCandidates.contains(characters[index]) else {
+            guard candidates.contains(characters[index]) else {
                 index += 1
                 continue
             }
 
             let start = index
             while index < characters.count,
-                  LocaleProfile.quoteCandidates.contains(characters[index])
+                  candidates.contains(characters[index])
             {
                 index += 1
             }
@@ -44,6 +47,7 @@ enum QuoteProcessor {
             let next = end < characters.count ? characters[end] : nil
             let opens = (previous == nil || beforeOpening.contains(previous!))
                 && next != nil && !next!.isWhitespace
+                && (characters[start] != "’" || profile.openingQuotes.contains("’"))
             let closes = previous != nil && !previous!.isWhitespace
                 && (next == nil || afterClosing.contains(next!))
 
@@ -60,27 +64,66 @@ enum QuoteProcessor {
             }
         }
 
+        // Resolve inch marks and ambiguous apostrophes before counting quote levels.
+        var depth = 0
+        for index in characters.indices {
+            switch roles[index] {
+            case .opening:
+                if characters[index] == "’", depth == 0 {
+                    roles[index] = nil
+                    openingCount -= 1
+                } else {
+                    depth += 1
+                }
+            case .closing:
+                let character = characters[index]
+                if character == "\"", depth == 0, index > 0,
+                   characters[index - 1].isASCII, characters[index - 1].isNumber
+                {
+                    roles[index] = .inch
+                    closingCount -= 1
+                } else if character == "’", depth == 0 || (
+                    closingCount > openingCount
+                        && isPossessive(at: index, in: characters, roles: roles)
+                ) {
+                    roles[index] = nil
+                    closingCount -= 1
+                } else {
+                    depth = max(depth - 1, 0)
+                }
+            case .inch:
+                break
+            case nil:
+                if characters[index] == "\"" {
+                    depth = 0
+                }
+            }
+        }
+
         let availableLevels = min(
             profile.openingQuotes.count,
             profile.closingQuotes.count
         )
-        let maxLevel = openingCount == closingCount ? availableLevels : min(
-            availableLevels,
-            2
-        )
+        let hasUnbalancedQuotes = openingCount != closingCount
+        let maxLevel = hasUnbalancedQuotes ? min(availableLevels, 2) : availableLevels
         guard maxLevel > 0 else { return source }
 
-        var depth = 0
+        depth = 0
         var result = ""
         result.reserveCapacity(source.utf8.count)
         for index in characters.indices {
             switch roles[index] {
             case .opening:
                 result.append(profile.openingQuotes[min(depth, maxLevel - 1)])
-                depth = min(depth + 1, maxLevel)
+                depth += 1
+                if hasUnbalancedQuotes {
+                    depth = min(depth, maxLevel)
+                }
             case .closing:
                 depth = max(depth - 1, 0)
-                result.append(profile.closingQuotes[depth])
+                result.append(profile.closingQuotes[min(depth, maxLevel - 1)])
+            case .inch:
+                result.append("″")
             case nil:
                 if characters[index] == "\"" {
                     depth = 0
@@ -114,12 +157,26 @@ enum QuoteProcessor {
         return result
     }
 
+    private static func isPossessive(
+        at index: Int,
+        in characters: [Character],
+        roles: [Role?]
+    ) -> Bool {
+        guard index > 0, index + 1 < characters.count,
+              characters[index - 1].lowercased() == "s" else { return false }
+        if roles[index + 1] == .closing {
+            return true
+        }
+        guard characters[index + 1].isWhitespace else { return false }
+        return characters[(index + 1)...].first { !$0.isWhitespace }?.isLetter == true
+    }
+
     private static func removeQuoteSpaces(
         from characters: [Character],
         profile: LocaleProfile
     ) -> [Character] {
-        let opening = Set(profile.openingQuotes)
-        let closing = Set(profile.closingQuotes)
+        let opening = Set(profile.openingQuotes).union(["‹"])
+        let closing = Set(profile.closingQuotes).union(["›"])
         return characters.indices.compactMap { index in
             let character = characters[index]
             guard removableSpaces.contains(character) else { return character }
@@ -135,19 +192,19 @@ enum QuoteProcessor {
         profile: LocaleProfile
     ) -> String {
         let characters = Array(source)
-        let opening = Set(profile.openingQuotes)
-        let closing = Set(profile.closingQuotes)
+        let opening = profile.openingQuotes[0]
+        let closing = profile.closingQuotes[0]
         var result = ""
 
         for index in characters.indices {
             let character = characters[index]
-            if closing.contains(character), index > 0,
+            if character == closing, index > 0,
                characters[index - 1] != "\u{202F}"
             {
                 result.append("\u{202F}")
             }
             result.append(character)
-            if opening.contains(character), index + 1 < characters.count,
+            if character == opening, index + 1 < characters.count,
                characters[index + 1] != "\u{202F}"
             {
                 result.append("\u{202F}")
