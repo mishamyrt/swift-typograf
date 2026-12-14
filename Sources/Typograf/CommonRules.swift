@@ -89,10 +89,10 @@ enum CommonRules {
             RX.replace(#"^[\s\uFEFF\u00A0]+"#, in: text, with: "")
         },
         Rule("common/space/trimRight", order: 207, finalOnly: true) { text, _ in
-            RX.replace(#"[\s\uFEFF\u00A0]+$"#, in: text, with: "")
+            RX.replace(#"(?<![\s\uFEFF\u00A0])[\s\uFEFF\u00A0]+$"#, in: text, with: "")
         },
         Rule("common/space/delTrailingBlanks", order: 207) { text, _ in
-            RX.replace(#"[ \t]+\n"#, in: text, with: "\n")
+            RX.replace(#"(?<![ \t])[ \t]+\n"#, in: text, with: "\n")
         },
         Rule("common/space/delRepeatN", order: 209) { text, _ in
             RX.replace(#"\n{3,}"#, in: text, with: "\n\n")

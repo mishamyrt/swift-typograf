@@ -20,3 +20,9 @@ publish: ## publish a new version
 	@git tag -a "v${VERSION}" -m "release v${VERSION}"
 	@git push
 	@git push --tags
+
+.PHONY: benchmark
+benchmark: ## measure median processing time in an optimized build
+	@mkdir -p .build
+	@swiftc -O -whole-module-optimization Sources/Typograf/*.swift Benchmarks/main.swift -o .build/benchmark
+	@.build/benchmark

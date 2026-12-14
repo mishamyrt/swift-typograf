@@ -146,19 +146,61 @@ public struct Typograf: Sendable {
 
     /// Applies enabled typography rules to plain Unicode text.
     public func process(_ input: String) -> String {
-        var text = input.replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
+        var text = input
+        if input.utf8.contains(UInt8(ascii: "\r")) {
+            text = input.replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        }
         if text.first == "\u{FEFF}" { text.removeFirst() }
 
-        let protected = configuration.protectLinks ? ProtectedText(text) : nil
+        text.makeContiguousUTF8()
+        var features = TextFeatures(text)
+        let protected = configuration.protectLinks && features
+            .mayContainLinks ? ProtectedText(text) : nil
         if let protected { text = protected.masked }
         if configuration.mode == .editing {
             text = text.replacingOccurrences(of: "\u{00A0}", with: " ")
         }
+        if protected != nil || configuration.mode == .editing {
+            text.makeContiguousUTF8()
+            features = TextFeatures(text)
+        }
 
         let context = RuleContext(configuration: configuration)
-        for rule in BuiltinRules.all where rule.applies(to: context) {
-            text = rule.transform(text, context)
+        let combineShortWords = configuration.locales == [.russian] &&
+            !configuration.disabledRules.contains(RuleID(.commonNbspAfterShortWordByList))
+        var appliedShortWordList = false
+        for rule in BuiltinRules.all
+            where rule.applies(to: context) && features.mayMatch(rule.builtIn)
+        {
+            // These two consecutive rules write the same delimiter. Keep the
+            // independent regex rules for custom configurations and other alphabets.
+            if rule.builtIn == .commonNbspAfterShortWord,
+               combineShortWords,
+               let combined = RussianShortWords.process(
+                   text,
+                   length: configuration.shortWordLength
+               )
+            {
+                text = combined
+                appliedShortWordList = true
+                continue
+            }
+            if rule.builtIn == .commonNbspAfterShortWordByList,
+               appliedShortWordList { continue }
+
+            let result = rule.transform(text, context)
+            guard !(result as NSString).isEqual(to: text) else { continue }
+            text = result
+            text.makeContiguousUTF8()
+            // Trimming the edges or changing spaces to NBSP cannot introduce
+            // any new candidates for the remaining rules.
+            switch rule.builtIn {
+            case .commonSpaceTrimLeft, .commonSpaceTrimRight,
+                 .commonNbspAfterShortWord, .commonNbspAfterShortWordByList:
+                break
+            default: features = TextFeatures(text)
+            }
         }
         return protected?.restore(text) ?? text
     }

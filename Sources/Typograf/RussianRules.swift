@@ -1,6 +1,12 @@
 import Foundation
 
 enum RussianRules {
+    static let addressAbbreviations: Set<String> = [
+        "обл", "кр", "ст", "пос", "с", "д", "ул", "пер", "пр", "пр-т", "просп",
+        "пл", "бул", "б-р", "наб", "ш", "туп", "оф", "ком", "комн", "уч", "вл",
+        "влад", "стр", "кор",
+    ]
+    private static let addressPattern = addressAbbreviations.sorted().joined(separator: "|")
     private static let ru: Set<TypografLocale> = [.russian]
     private static let dash = #"--?|‒|–|—"#
     private static let months = "январь|февраль|март|апрель|май|июнь|июль|август|сентябрь|октябрь|ноябрь|декабрь"
@@ -131,7 +137,7 @@ enum RussianRules {
             #"(^| |\n)(И|и)з за(?=[\u00A0 ,.?:!]|$)"#,
             "$1$2з-за"
         ),
-        wordDashRule("ru/dash/ka", #"([a-яё]+) ка(сь)?(?=[\u00A0 ,.?:!]|$)"#, "$1-ка$2"),
+        wordDashRule("ru/dash/ka", #"([a-яё]) ка(сь)?(?=[\u00A0 ,.?:!]|$)"#, "$1-ка$2"),
         wordDashRule(
             "ru/dash/koe",
             #"(^| |\n)([Кк]о[ей])\s([а-яё]{3,})(?=[\u00A0 ,.?:!]|$)"#,
@@ -280,7 +286,7 @@ enum RussianRules {
                 with: "$1литер $2"
             )
             value = RX.replace(
-                #"(?i)(\s|^)(обл|кр|ст|пос|с|д|ул|пер|пр|пр-т|просп|пл|бул|б-р|наб|ш|туп|оф|комн?|уч|вл|влад|стр|кор)\. *([а-яёa-z\d]+)"#,
+                #"(?i)(\s|^)(\#(addressPattern))\. *([а-яёa-z\d]+)"#,
                 in: value,
                 with: "$1$2. $3"
             )

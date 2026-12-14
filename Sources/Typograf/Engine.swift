@@ -23,6 +23,7 @@ enum RulePhase: Int {
 
 struct Rule {
     let id: RuleID
+    let builtIn: BuiltInRuleID?
     let order: Int
     let phase: RulePhase
     let locales: Set<TypografLocale>?
@@ -39,7 +40,9 @@ struct Rule {
         finalOnly: Bool = false,
         transform: @escaping @Sendable (String, RuleContext) -> String
     ) {
-        self.id = id; self.order = order; self.phase = phase; self.locales = locales
+        self.id = id
+        builtIn = BuiltInRuleID(rawValue: id.rawValue)
+        self.order = order; self.phase = phase; self.locales = locales
         enabledByDefault = enabled; self.finalOnly = finalOnly; self.transform = transform
     }
 
@@ -115,6 +118,7 @@ enum RX {
             in: source,
             range: NSRange(location: 0, length: original.length)
         )
+        guard !matches.isEmpty else { return source }
         let result = NSMutableString(string: source)
         for match in matches.reversed() {
             result.replaceCharacters(in: match.range, with: body(match, original))
